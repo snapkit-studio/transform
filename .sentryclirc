@@ -1,0 +1,4 @@
+
+[auth]
+# Token will be read from SENTRY_AUTH_TOKEN environment variable
+
