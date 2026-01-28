@@ -1,0 +1,70 @@
+{
+  "family": "snapkit-asset-transform-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "asset-transform",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/snapkit/asset-transform:latest",
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/snapkit-asset-transform",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "curl -f http://localhost:8080/health || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "environment": [
+        {
+          "name": "AWS_CREDENTIAL_ACCESS_KEY",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "AWS_CREDENTIAL_SECRET_ACCESS_KEY",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "AWS_S3_REGION",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "AWS_S3_BUCKET",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "AWS_ACCOUNT_ID",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "AWS_CF_CDN_DISTRIBUTION_ID",
+          "value": "PLACEHOLDER"
+        },
+        {
+          "name": "SENTRY_DSN",
+          "value": "PLACEHOLDER"
+        }
+      ]
+    }
+  ]
+}

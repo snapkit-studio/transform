@@ -1,0 +1,51 @@
+FROM node:22-alpine
+
+# t3a.medium EC2 스펙 재현
+# - 2 vCPU (docker-compose에서 --cpus="2.0" 설정)
+# - 4GB RAM (docker-compose에서 --memory="4g" 설정)
+
+WORKDIR /app
+
+# 필요한 패키지 설치
+RUN apk add --no-cache \
+    vips-dev \
+    build-base \
+    python3 \
+    curl
+
+# pnpm 활성화
+RUN corepack enable pnpm
+
+# 루트 package.json 및 workspace 설정 복사
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# packages 디렉터리 복사 (의존성)
+COPY packages/image-url/package.json ./packages/image-url/
+COPY packages/redis-keys/package.json ./packages/redis-keys/
+COPY packages/sentry-slack-notifier/package.json ./packages/sentry-slack-notifier/
+
+# image-proxy package.json 복사
+COPY apps/image-proxy/package.json ./apps/image-proxy/
+
+# 의존성 설치
+RUN pnpm install --frozen-lockfile
+
+# 소스 코드 복사
+COPY packages/ ./packages/
+COPY apps/image-proxy/ ./apps/image-proxy/
+
+# 빌드
+WORKDIR /app/apps/image-proxy
+RUN pnpm build
+
+# 환경 변수
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# 헬스체크
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s \
+  CMD curl -f http://localhost:3000/health || exit 1
+
+EXPOSE 3000
+
+CMD ["node", "dist/main.js"]

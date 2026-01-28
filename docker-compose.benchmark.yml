@@ -1,0 +1,59 @@
+version: "3.8"
+
+services:
+  asset-transform:
+    build:
+      context: ../../
+      dockerfile: apps/asset-transform/Dockerfile.benchmark
+    container_name: asset-transform-benchmark
+
+    # t3a.medium 스펙 재현
+    cpus: "2.0"
+    mem_limit: 4g
+    mem_reservation: 3g
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - AWS_REGION=${AWS_REGION:-ap-northeast-2}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - DATABASE_HOST=${DATABASE_HOST}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - SENTRY_DSN=${SENTRY_DSN:-}
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - benchmark-network
+
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-benchmark
+    mem_limit: 512m
+    ports:
+      - "6379:6379"
+    networks:
+      - benchmark-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  benchmark-network:
+    driver: bridge
